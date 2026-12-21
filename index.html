@@ -3,29 +3,132 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pulin Gogoi</title>
+<title>Pay Now</title>
 <style>
-  html, body {
-    height: 100%;
-    margin: 0;
-    background: #ffffff;
-  }
+  * { box-sizing: border-box; }
   body {
+    margin: 0;
+    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: Arial, sans-serif;
+    background: #f3f4f6;
   }
-  h1 {
-    font-size: clamp(40px, 12vw, 120px);
-    font-weight: 700;
-    margin: 0;
-    color: #1e3a8a;
-    text-align: center;
+  .card {
+    background: #fff;
+    width: 100%;
+    max-width: 380px;
+    margin: 16px;
+    padding: 28px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
   }
+  h2 { margin: 0 0 20px; font-size: 22px; color: #111827; }
+  label { display: block; margin-bottom: 6px; font-size: 14px; color: #374151; }
+  .amount-box {
+    display: flex;
+    align-items: center;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 0 12px;
+  }
+  .amount-box span { font-size: 18px; color: #6b7280; margin-right: 8px; }
+  .amount-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 18px;
+    padding: 12px 0;
+    background: transparent;
+  }
+  button {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    font-size: 16px;
+    color: #fff;
+    background: #2563eb;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover { background: #1d4ed8; }
+  #message { margin-top: 16px; font-size: 14px; text-align: center; }
+  .success { color: #15803d; }
+  .error { color: #b91c1c; }
 </style>
 </head>
 <body>
-  <h1>Pulin Gogoi</h1>
+
+<div class="card">
+  <h2>Make a Payment</h2>
+  <label for="amount">Amount</label>
+  <div class="amount-box">
+    <span>₹</span>
+    <input type="number" id="amount" min="1" step="0.01" placeholder="Enter amount">
+  </div>
+  <button id="payBtn">Pay Now</button>
+  <div id="message"></div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  // ====== ADD YOUR RAZORPAY KEY ID HERE (starts with rzp_test_ or rzp_live_) ======
+  const RAZORPAY_KEY_ID = "YOUR_KEY_ID_HERE";
+  // Never put the Key Secret in this file.
+
+  const BUSINESS_NAME = "Your Business Name";
+  const DESCRIPTION = "Payment";
+
+  const amountInput = document.getElementById("amount");
+  const payBtn = document.getElementById("payBtn");
+  const message = document.getElementById("message");
+
+  function showMessage(text, type) {
+    message.textContent = text;
+    message.className = type;
+  }
+
+  payBtn.addEventListener("click", function () {
+    const amount = parseFloat(amountInput.value);
+
+    if (RAZORPAY_KEY_ID === "YOUR_KEY_ID_HERE") {
+      showMessage("Please add your Razorpay Key ID in the code.", "error");
+      return;
+    }
+    if (!amount || amount < 1) {
+      showMessage("Enter a valid amount (minimum ₹1).", "error");
+      return;
+    }
+
+    showMessage("", "");
+
+    const options = {
+      key: RAZORPAY_KEY_ID,
+      amount: Math.round(amount * 100), // in paise
+      currency: "INR",
+      name: BUSINESS_NAME,
+      description: DESCRIPTION,
+      handler: function (response) {
+        showMessage("Payment successful! Payment ID: " + response.razorpay_payment_id, "success");
+        amountInput.value = "";
+      },
+      theme: { color: "#2563eb" },
+      modal: {
+        ondismiss: function () {
+          showMessage("Payment cancelled.", "error");
+        }
+      }
+    };
+
+    const rzp = new Razorpay(options);
+    rzp.on("payment.failed", function (response) {
+      showMessage("Payment failed: " + response.error.description, "error");
+    });
+    rzp.open();
+  });
+</script>
+
 </body>
 </html>
